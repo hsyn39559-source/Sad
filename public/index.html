@@ -1,1 +1,76 @@
-
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>لوحة التحكم</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0e1a;--card:#10162a;--line:#3a3220;--gold:#d4af6a;--text:#f4efe4;--mute:#8d8a80;--up:#4ade80;--dn:#f87171;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;min-height:100vh}
+.app{max-width:480px;margin:0 auto;padding:20px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3dba0,#8a6a2c);display:grid;place-items:center;font-size:22px}
+h1{font-size:18px;margin:0;color:var(--gold)}
+.sub{font-size:12px;color:var(--mute)}
+.hello{margin:22px 0 14px;display:flex;justify-content:space-between;align-items:center}
+.hello b{font-size:22px}
+.on{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--up);box-shadow:0 0 8px var(--up)}
+.dot.off{background:var(--dn);box-shadow:0 0 8px var(--dn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;margin-bottom:14px}
+.big{font-size:40px;font-weight:700;margin:4px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px}
+.grid span{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+.grid b{font-size:17px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1d2338;font-size:14px}
+.row:last-child{border:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><div><h1 id="brand"></h1><div class="sub">لوحة التحكم</div></div><div class="logo">🦁</div></div>
+  <div class="hello"><div><b id="who">...</b><div class="sub" id="acc"></div></div><div class="on"><span class="dot off" id="dot"></span><span id="st">جاري الاتصال</span></div></div>
+  <div class="card">
+    <div class="sub">قيمة الحساب</div>
+    <div class="big" id="eq">—</div>
+    <div class="grid">
+      <div><span>الرصيد</span><b id="bal">—</b></div>
+      <div><span>الربح العائم</span><b id="fl">—</b></div>
+      <div><span>ربح اليوم</span><b id="pl">—</b></div>
+    </div>
+    <div class="sub" style="margin-top:14px" id="open"></div>
+  </div>
+  <div class="card"><b>صفقات اليوم</b><div id="tl"></div></div>
+  <div class="sub" style="text-align:center" id="upd"></div>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const m=n=>(n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const sg=n=>(n>0?"+":"")+m(n);
+const cls=n=>n>0?"up":n<0?"dn":"";
+async function load(){
+  try{
+    const r=await fetch("/api/account");const d=await r.json();
+    if(!r.ok)throw new Error(d.error);
+    $("brand").textContent=d.brand;$("who").textContent="مرحباً، "+d.name;$("acc").textContent="#"+d.login;
+    $("eq").textContent=m(d.equity);$("bal").textContent=m(d.balance);
+    $("fl").textContent=m(d.floating);$("fl").className=cls(d.floating);
+    $("pl").textContent=sg(d.todayProfit);$("pl").className=cls(d.todayProfit);
+    $("open").textContent=d.openTrades?("صفقات مفتوحة: "+d.openTrades):"لا توجد صفقات مفتوحة";
+    const tl=$("tl");tl.textContent="";
+    if(!d.trades.length)tl.innerHTML='<div class="sub" style="padding:10px 0">لا توجد صفقات اليوم</div>';
+    d.trades.forEach(t=>{const row=document.createElement("div");row.className="row";
+      const a=document.createElement("span");a.textContent=t.symbol+" · "+(t.type==="DEAL_TYPE_BUY"?"شراء":"بيع");
+      const b=document.createElement("b");b.textContent=sg(t.profit);b.className=cls(t.profit);
+      row.append(a,b);tl.appendChild(row)});
+    $("dot").className="dot"+(d.stale?" off":"");$("st").textContent=d.stale?"البيانات قديمة":"متصل";
+    $("upd").textContent="آخر تحديث: "+new Date(d.updatedAt).toLocaleTimeString("ar");
+  }catch(e){$("dot").className="dot off";$("st").textContent=e.message||"غير متصل"}
+}
+load();setInterval(load,10000);
+</script>
+</body>
+</html>
